@@ -1,5 +1,14 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+// 前向声明：让编译器知道这些类继承自 UIView/UIViewController
+@interface AWEFeedRootViewController : UIViewController
+@end
+@interface AWEPlayInteractionLikeElement : UIView
+@end
+@interface AWEPlayInteractionFavoriteElement : UIView
+@end
+@interface AWEPlayInteractionUserAvatarElement : UIView
+@end
 
 // ============================================================
 // DouyinTweak — 抖音 UI 定制（适配 40.6.0）
