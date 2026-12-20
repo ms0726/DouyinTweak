@@ -20,6 +20,24 @@ jobs:
           ln -s $(xcrun --sdk iphoneos --show-sdk-path) $HOME/theos/sdks/iPhoneOS.sdk
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
 
+      - name: Generate filter plist
+        run: |
+          cat > Douyintweak.plist <<'EOF'
+          {
+          	Filter = {
+          		Mode = "Any";
+          		Bundles = (
+          			"com.ss.iphone.ugc.Aweme",
+          			"com.ss.iphone.ugc.AwemeLite",
+          		);
+          		Executables = (
+          			"Aweme",
+          		);
+          	};
+          }
+          EOF
+          cp Douyintweak.plist Filter.plist
+
       - name: Build
         run: make package THEOS=$HOME/theos
 
