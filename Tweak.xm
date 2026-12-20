@@ -3,12 +3,6 @@
 
 @interface AWEFeedRootViewController : UIViewController
 @end
-@interface AWEPlayInteractionLikeElement : UIView
-@end
-@interface AWEPlayInteractionFavoriteElement : UIView
-@end
-@interface AWEPlayInteractionUserAvatarElement : UIView
-@end
 
 static NSString *const kSuite = @"com.example.douyintweak";
 
@@ -40,29 +34,51 @@ static NSString *const kHideRightAvatar   = @"_cHideRightAvatar";
 static NSString *const kTopBarOn          = @"_cTopBarOn";
 static NSString *const kTopBarAlpha       = @"_cTopBarAlphaPercent";
 
-static void DTHide(UIView *v, BOOL hide) {
-    if (v && v.hidden != hide) v.hidden = hide;
+// 诊断：把右侧区域 view 类名写盘，便于定位真实类名（仅首次布局）
+static void DTDumpRightViews(NSArray<NSString *> *names) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/DouyinTweak_views.txt"];
+        [names writeToFile:p atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    });
 }
 
-%hook AWEPlayInteractionLikeElement
-- (void)layoutSubviews { %orig; DTHide((UIView *)self, DTOn(kHideRightLike)); }
-%end
+// 递归隐藏右侧栏：按类名关键词 + 屏幕右侧位置定位真实 view，不依赖具体方法签名
+static void DTHideRightBarInView(UIView *v, NSInteger depth, NSMutableSet *diag) {
+    if (!v || depth > 14) return;
+    CGFloat sw = [UIScreen mainScreen].bounds.size.width;
+    for (UIView *sub in v.subviews) {
+        NSString *cn = NSStringFromClass([sub class]);
+        CGRect r = [sub convertRect:sub.bounds toView:nil];
+        BOOL inRightZone = (r.origin.x > sw - 180 && r.size.width < 120);
+        if (inRightZone) [diag addObject:cn];
 
-%hook AWEPlayInteractionFavoriteElement
-- (void)layoutSubviews { %orig; DTHide((UIView *)self, DTOn(kHideRightFavorite)); }
-%end
-
-%hook AWEPlayInteractionUserAvatarElement
-- (void)layoutSubviews { %orig; DTHide((UIView *)self, DTOn(kHideRightAvatar)); }
-%end
+        if (inRightZone) {
+            BOOL target = NO;
+            // 头像
+            if (DTOn(kHideRightAvatar) && ([cn containsString:@"Avatar"] || [cn containsString:@"User"])) target = YES;
+            // 点赞（抖音内部叫 Digg）
+            if (DTOn(kHideRightLike) && ([cn containsString:@"Like"] || [cn containsString:@"Digg"])) target = YES;
+            // 收藏
+            if (DTOn(kHideRightFavorite) && ([cn containsString:@"Favorite"] || [cn containsString:@"Collect"])) target = YES;
+            if (target && !sub.hidden) sub.hidden = YES;
+        }
+        DTHideRightBarInView(sub, depth + 1, diag);
+    }
+}
 
 %hook AWEFeedRootViewController
-- (void)viewWillAppear:(BOOL)animated {
+- (void)viewDidLayoutSubviews {
     %orig;
     if (DTOn(kTopBarOn)) {
         UINavigationBar *bar = self.navigationController.navigationBar;
         if (bar) bar.alpha = DTFloat(kTopBarAlpha, 60) / 100.0;
     }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSMutableSet *diag = [NSMutableSet set];
+        DTHideRightBarInView(self.view, 0, diag);
+        DTDumpRightViews([diag allObjects]);
+    });
 }
 %end
 
@@ -72,5 +88,5 @@ static void DTHide(UIView *v, BOOL hide) {
     DTSetDefault(kHideRightAvatar,   @YES);
     DTSetDefault(kTopBarOn,          @YES);
     DTSetDefault(kTopBarAlpha,       @60);
-    NSLog(@"[DouyinTweak] loaded");
+    NSLog(@"[DouyinTweak] loaded v3");
 }
