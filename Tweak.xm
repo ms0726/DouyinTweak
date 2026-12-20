@@ -69,7 +69,7 @@ static void DTScanView(UIView *v, NSInteger depth, NSMutableSet *diag) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-            UIWindow *win = [UIApplication sharedApplication].keyWindow;
+            UIWindow *win = [UIApplication sharedApplication].windows.firstObject;
             NSMutableSet *diag = [NSMutableSet set];
             DTScanView(win, 0, diag);
             NSString *txt = [[diag allObjects] sortedArrayUsingSelector:@selector(compare:)].description;
