@@ -1,0 +1,9 @@
+Package: com.example.douyintweak
+Name: DouyinTweak
+Version: 0.0.1
+Description: UI customization tweak for Douyin. Personal use only.
+Author: Example
+Maintainer: Example
+Architecture: iphoneos-arm
+Depends: mobilesubstrate (>= 0.9.7100), preferenceloader
+Section: Tweaks
