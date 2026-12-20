@@ -15,13 +15,15 @@ jobs:
       - name: Install Theos
         run: |
           git clone --recursive https://github.com/theos/theos.git $HOME/theos
+          mkdir -p $HOME/theos/sdks
+          ln -s $(xcrun --sdk iphoneos --show-sdk-path) $HOME/theos/sdks/iPhoneOS.sdk
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
 
       - name: Build
-        run: make -C DouyinTweak package THEOS=$HOME/theos
+        run: make package THEOS=$HOME/theos
 
       - name: Upload .deb
         uses: actions/upload-artifact@v4
         with:
           name: DouyinTweak-deb
-          path: DouyinTweak/packages/*.deb
+          path: packages/*.deb
