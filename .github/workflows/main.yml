@@ -12,8 +12,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Theos
+      - name: Install dependencies
         run: |
+          brew install ldid dpkg
           git clone --recursive https://github.com/theos/theos.git $HOME/theos
           mkdir -p $HOME/theos/sdks
           ln -s $(xcrun --sdk iphoneos --show-sdk-path) $HOME/theos/sdks/iPhoneOS.sdk
