@@ -39,7 +39,7 @@ static void DTDumpRightViews(NSArray<NSString *> *names) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/DouyinTweak_views.txt"];
-        [names writeToFile:p atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        [names writeToFile:p atomically:YES];
     });
 }
 
