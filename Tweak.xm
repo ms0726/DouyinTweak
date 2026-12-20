@@ -5,6 +5,8 @@
 @end
 
 static NSString *const kSuite = @"com.example.douyintweak";
+static NSString *const kDiagPath = @"/var/mobile/Documents/DouyinTweak_views.txt";
+static NSString *const kLoadPath = @"/var/mobile/Documents/DouyinTweak_loaded.txt";
 
 static NSUserDefaults *DTDefaults(void) {
     static NSUserDefaults *d;
@@ -15,7 +17,6 @@ static NSUserDefaults *DTDefaults(void) {
     return d;
 }
 
-// 默认开启：装入即生效；偏好 plist 显式写 NO 才关闭
 static BOOL DTOn(NSString *key) {
     id v = [DTDefaults() objectForKey:key];
     return v ? [v boolValue] : YES;
@@ -34,36 +35,27 @@ static NSString *const kHideRightAvatar   = @"_cHideRightAvatar";
 static NSString *const kTopBarOn          = @"_cTopBarOn";
 static NSString *const kTopBarAlpha       = @"_cTopBarAlphaPercent";
 
-// 诊断：把右侧区域 view 类名写盘，便于定位真实类名（仅首次布局）
-static void DTDumpRightViews(NSArray<NSString *> *names) {
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/DouyinTweak_views.txt"];
-        [names writeToFile:p atomically:YES];
-    });
+static void DTWriteDiag(NSString *text, NSString *path) {
+    [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
-// 递归隐藏右侧栏：按类名关键词 + 屏幕右侧位置定位真实 view，不依赖具体方法签名
-static void DTHideRightBarInView(UIView *v, NSInteger depth, NSMutableSet *diag) {
-    if (!v || depth > 14) return;
+// 递归扫描整个 window 的视图树，收集右侧区域类名 + 尝试隐藏
+static void DTScanView(UIView *v, NSInteger depth, NSMutableSet *diag) {
+    if (!v || depth > 30) return;
     CGFloat sw = [UIScreen mainScreen].bounds.size.width;
     for (UIView *sub in v.subviews) {
         NSString *cn = NSStringFromClass([sub class]);
         CGRect r = [sub convertRect:sub.bounds toView:nil];
-        BOOL inRightZone = (r.origin.x > sw - 180 && r.size.width < 120);
-        if (inRightZone) [diag addObject:cn];
-
+        BOOL inRightZone = (r.origin.x > sw - 190 && r.size.width < 130 && r.size.height < 200);
         if (inRightZone) {
+            [diag addObject:cn];
             BOOL target = NO;
-            // 头像
             if (DTOn(kHideRightAvatar) && ([cn containsString:@"Avatar"] || [cn containsString:@"User"])) target = YES;
-            // 点赞（抖音内部叫 Digg）
             if (DTOn(kHideRightLike) && ([cn containsString:@"Like"] || [cn containsString:@"Digg"])) target = YES;
-            // 收藏
             if (DTOn(kHideRightFavorite) && ([cn containsString:@"Favorite"] || [cn containsString:@"Collect"])) target = YES;
             if (target && !sub.hidden) sub.hidden = YES;
         }
-        DTHideRightBarInView(sub, depth + 1, diag);
+        DTScanView(sub, depth + 1, diag);
     }
 }
 
@@ -74,10 +66,15 @@ static void DTHideRightBarInView(UIView *v, NSInteger depth, NSMutableSet *diag)
         UINavigationBar *bar = self.navigationController.navigationBar;
         if (bar) bar.alpha = DTFloat(kTopBarAlpha, 60) / 100.0;
     }
-    dispatch_async(dispatch_get_main_queue(), ^{
-        NSMutableSet *diag = [NSMutableSet set];
-        DTHideRightBarInView(self.view, 0, diag);
-        DTDumpRightViews([diag allObjects]);
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            UIWindow *win = [UIApplication sharedApplication].keyWindow;
+            NSMutableSet *diag = [NSMutableSet set];
+            DTScanView(win, 0, diag);
+            NSString *txt = [[diag allObjects] sortedArrayUsingSelector:@selector(compare:)].description;
+            DTWriteDiag(txt, kDiagPath);
+        });
     });
 }
 %end
@@ -88,5 +85,6 @@ static void DTHideRightBarInView(UIView *v, NSInteger depth, NSMutableSet *diag)
     DTSetDefault(kHideRightAvatar,   @YES);
     DTSetDefault(kTopBarOn,          @YES);
     DTSetDefault(kTopBarAlpha,       @60);
-    NSLog(@"[DouyinTweak] loaded v3");
+    DTWriteDiag(@"DouyinTweak loaded v4", kLoadPath);
+    NSLog(@"[DouyinTweak] loaded v4");
 }
